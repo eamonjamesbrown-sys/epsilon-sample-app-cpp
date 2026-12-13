@@ -1,10 +1,39 @@
 #include "eadkpp.h"
-#include <stdlib.h>
-#include <stdio.h>
+#include <stdint.h>
 
 extern "C" {
   extern const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "Caelestia";
   extern const uint32_t eadk_api_level __attribute__((section(".rodata.eadk_api_level"))) = 0;
+}
+
+// Fast zero-heap PRNG (replaces rand() so newlib heap isn't pulled in)
+static uint32_t rngState = 0x12345678u;
+static uint32_t nextRand() {
+  rngState ^= rngState << 13;
+  rngState ^= rngState >> 17;
+  rngState ^= rngState << 5;
+  return rngState;
+}
+
+// Zero-heap string builder helpers (replaces snprintf)
+static void appendStr(char* dst, int& pos, int maxLen, const char* src) {
+  while (*src && pos < maxLen - 1) {
+    dst[pos++] = *src++;
+  }
+  dst[pos] = '\0';
+}
+
+static void appendUint(char* dst, int& pos, int maxLen, uint32_t val, int minDigits = 1) {
+  char tmp[12];
+  int len = 0;
+  do {
+    tmp[len++] = char('0' + (val % 10));
+    val /= 10;
+  } while (val > 0 || len < minDigits);
+  while (len > 0 && pos < maxLen - 1) {
+    dst[pos++] = tmp[--len];
+  }
+  dst[pos] = '\0';
 }
 
 struct Theme {
@@ -64,7 +93,8 @@ void drawLeftSidebar(const Theme& t, int workspace, uint32_t uptimeSec) {
 
   // Live Uptime Minutes
   char minBuf[8];
-  snprintf(minBuf, sizeof(minBuf), "%02lu", (uptimeSec / 60) % 100);
+  int p = 0;
+  appendUint(minBuf, p, sizeof(minBuf), (uptimeSec / 60) % 100, 2);
   drawPill(12, 188, 22, 18, t.surfaceHi);
   EADK::Display::drawString(minBuf, EADK::Point(15, 190), false, t.text, t.surfaceHi);
 
@@ -97,9 +127,14 @@ void drawMorphingDash(const Theme& t, int dashHeight, int dashTab, int themeIdx,
   // Collapsed Pill View
   if (dashHeight <= 26) {
     char topStr[32];
-    snprintf(topStr, sizeof(topStr), "DASH  |  %s  |  %02lu:%02lu",
-             t.name, (uptimeSec / 60) % 60, uptimeSec % 60);
-    EADK::Display::drawString(topStr, EADK::Point(72, 5), false, t.text, t.surfaceHi);
+    int p = 0;
+    appendStr(topStr, p, sizeof(topStr), "DASH | ");
+    appendStr(topStr, p, sizeof(topStr), t.name);
+    appendStr(topStr, p, sizeof(topStr), " | ");
+    appendUint(topStr, p, sizeof(topStr), (uptimeSec / 60) % 60, 2);
+    appendStr(topStr, p, sizeof(topStr), ":");
+    appendUint(topStr, p, sizeof(topStr), uptimeSec % 60, 2);
+    EADK::Display::drawString(topStr, EADK::Point(68, 5), false, t.text, t.surfaceHi);
     return;
   }
 
@@ -119,7 +154,13 @@ void drawMorphingDash(const Theme& t, int dashHeight, int dashTab, int themeIdx,
   // Tab 0: Dashboard Overview
   if (dashTab == 0) {
     char upBuf[32];
-    snprintf(upBuf, sizeof(upBuf), "Uptime: %lum %lus", uptimeSec / 60, uptimeSec % 60);
+    int p = 0;
+    appendStr(upBuf, p, sizeof(upBuf), "Uptime: ");
+    appendUint(upBuf, p, sizeof(upBuf), uptimeSec / 60);
+    appendStr(upBuf, p, sizeof(upBuf), "m ");
+    appendUint(upBuf, p, sizeof(upBuf), uptimeSec % 60);
+    appendStr(upBuf, p, sizeof(upBuf), "s");
+
     EADK::Display::drawString("User: madeline@numworks", EADK::Point(66, 40), false, t.text, t.surfaceHi);
     EADK::Display::drawString("WM:   Hyprland (320x240)", EADK::Point(66, 60), false, t.accent2, t.surfaceHi);
     EADK::Display::drawString(upBuf, EADK::Point(66, 80), false, t.accent, t.surfaceHi);
@@ -155,7 +196,9 @@ void drawMorphingDash(const Theme& t, int dashHeight, int dashTab, int themeIdx,
   else if (dashTab == 3) {
     EADK::Display::drawString(">scheme palette switcher", EADK::Point(66, 38), false, t.accent, t.surfaceHi);
     char schBuf[32];
-    snprintf(schBuf, sizeof(schBuf), "Active: %s", THEMES[themeIdx].name);
+    int p = 0;
+    appendStr(schBuf, p, sizeof(schBuf), "Active: ");
+    appendStr(schBuf, p, sizeof(schBuf), THEMES[themeIdx].name);
     EADK::Display::drawString(schBuf, EADK::Point(66, 64), true, t.text, t.surfaceHi);
     EADK::Display::drawString("Press [EXE] to cycle scheme", EADK::Point(66, 100), false, t.subtext, t.surfaceHi);
   }
@@ -229,26 +272,24 @@ int main(int argc, char* argv[]) {
     // Animate Cava Visualizer Bars
     for (int b = 0; b < 16; b++) {
       if (mediaPlaying) {
-        int delta = (rand() % 17) - 8;
-        int nextH = (int)bars[b] + delta;
-        if (nextH < 6) nextH = 6;
-        if (nextH > 48) nextH = 48;
-        bars[b] = (uint8_t)nextH;
-      } else if (bars[b] > 6) {
-        bars[b] -= 2;
-      }
+      int delta = (int)(nextRand() % 17) - 8;
+      int nextH = (int)bars[b] + delta;
+      if (nextH < 6) nextH = 6;
+      if (nextH > 48) nextH = 48;
+      bars[b] = (uint8_t)nextH;
     }
-
-    // Render Frame
-    const Theme& t = THEMES[themeIdx];
-    EADK::Display::pushRectUniform(EADK::Rect(0, 0, 320, 240), t.base);
-    drawLeftSidebar(t, workspace, msElapsed / 1000);
-    drawWallpaperCanvas(t, workspace);
-    drawMorphingDash(t, dashHeight, dashTab, themeIdx, msElapsed / 1000, mediaPlaying, bars);
-
-    EADK::Timing::msleep(33);
-    msElapsed += 33;
+    else if (bars[b] > 6) {
+    bars[b] -= 2;
   }
-
-  return 0;
+}
+// Render Frame
+const Theme& t = THEMES[themeIdx];
+EADK::Display::pushRectUniform(EADK::Rect(0, 0, 320, 240), t.base);
+drawLeftSidebar(t, workspace, msElapsed / 1000);
+drawWallpaperCanvas(t, workspace);
+drawMorphingDash(t, dashHeight, dashTab, themeIdx, msElapsed / 1000, mediaPlaying, bars);
+EADK::Timing::msleep(33);
+msElapsed += 33;
+}
+return 0;
 }
