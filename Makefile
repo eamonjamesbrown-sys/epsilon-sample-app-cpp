@@ -1,4 +1,4 @@
-NWLINK_DIR = $(shell npm root -g)/nwlink
+EADK_INC = $(dir $(shell find /usr/local/lib/node_modules/nwlink -name "eadk.h" | head -n 1))
 LINK_GC = 1
 LTO = 1
 
@@ -12,7 +12,7 @@ src = $(addprefix src/,\
 
 CPPFLAGS = -std=c++11 -fno-exceptions
 CPPFLAGS += -Os -Wall
-CPPFLAGS += -I$(NWLINK_DIR)/include
+CPPFLAGS += -I$(EADK_INC)
 
 LDFLAGS = -Wl,--relocatable
 LDFLAGS += -nostartfiles
