@@ -1,4 +1,4 @@
-NWLINK = npx --yes -- nwlink@0.0.16
+NWLINK_DIR = $(shell npm root -g)/nwlink
 LINK_GC = 1
 LTO = 1
 
@@ -12,7 +12,7 @@ src = $(addprefix src/,\
 
 CPPFLAGS = -std=c++11 -fno-exceptions
 CPPFLAGS += -Os -Wall
-CPPFLAGS += $(shell $(NWLINK) eadk-cflags)
+CPPFLAGS += -I$(NWLINK_DIR)/include
 
 LDFLAGS = -Wl,--relocatable
 LDFLAGS += -nostartfiles
