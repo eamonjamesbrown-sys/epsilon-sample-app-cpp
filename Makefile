@@ -1,4 +1,3 @@
-EADK_INC = $(dir $(shell find /usr/local/lib/node_modules/nwlink -name "eadk.h" | head -n 1))
 LINK_GC = 1
 LTO = 1
 
@@ -12,15 +11,15 @@ src = $(addprefix src/,\
 
 CPPFLAGS = -std=c++11 -fno-exceptions
 CPPFLAGS += -Os -Wall
-CPPFLAGS += -I$(EADK_INC)
+CPPFLAGS += $(shell nwlink nwa-cflags)
 
 LDFLAGS = -Wl,--relocatable
 LDFLAGS += -nostartfiles
 LDFLAGS += --specs=nano.specs
+LDFLAGS += $(shell nwlink nwa-ldflags)
 
 ifeq ($(LINK_GC),1)
 CPPFLAGS += -fdata-sections -ffunction-sections
-LDFLAGS += -Wl,-e,main -Wl,-u,eadk_app_name -Wl,-u,eadk_app_icon -Wl,-u,eadk_api_level
 LDFLAGS += -Wl,--gc-sections
 endif
 
@@ -47,7 +46,7 @@ $(BUILD_DIR)/%.o: %.cpp $(HEADERS)
 $(BUILD_DIR)/src/icon.o: src/icon.png
 	@mkdir -p $(@D)
 	@echo "ICON    $<"
-	$(Q) npx --yes -- nwlink@0.0.19 png-icon-o $< $@
+	$(Q) nwlink png-icon-o $< $@
 
 .PHONY: build
 build: $(BUILD_DIR)/caelestia.nwa
