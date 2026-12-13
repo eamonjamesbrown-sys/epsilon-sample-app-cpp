@@ -1,84 +1,243 @@
-#include "alien.h"
-#include "display.h"
-#include "eadkpp.h"
-#include "palette.h"
-#include "spaceship.h"
+#include <eadk.h>
+#include <stdlib.h>
+#include <stdio.h>
 
-extern const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "Voord";
+extern const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "Caelestia";
 extern const uint32_t eadk_api_level __attribute__((section(".rodata.eadk_api_level"))) = 0;
 
-void checkForSpaceshipAlienCollisions(Alien aliens[], int numberOfAliens, Spaceship * spaceship) {
-  for (int i = 0; i < numberOfAliens; i++) {
-    if (aliens[i].tryToHit(spaceship)) {
-      EADK::Display::pushRectUniform(EADK::Screen::Rect, Red);
-      while (1) {}
+struct Theme {
+  const char* name;
+  EADK::Display::Color base;      // Deep background
+  EADK::Display::Color surface;   // Sidebar & card surface
+  EADK::Display::Color surfaceHi; // Elevated pill / active card
+  EADK::Display::Color accent;    // Primary Material/Caelestia accent
+  EADK::Display::Color accent2;   // Secondary accent
+  EADK::Display::Color text;      // Primary foreground text
+  EADK::Display::Color subtext;   // Muted text
+};
+
+// Authentic Caelestia / Quickshell Color Schemes (RGB565)
+const Theme THEMES[4] = {
+  // 0: Catppuccin Mocha (Default Caelestia vibe)
+  {"Catppuccin", 0x18E5, 0x2127, 0x31A9, 0xC5DF, 0x96BF, 0xCDD6, 0x8C74},
+  // 1: Material Dynamic (Lavender / Rose)
+  {"Dynamic",    0x10A3, 0x1905, 0x2988, 0xE5DF, 0x8F7F, 0xF7BE, 0x9CD3},
+  // 2: Nord Frost
+  {"Nord",       0x29A8, 0x320A, 0x428C, 0x8E1F, 0xA699, 0xECEF, 0x8C92},
+  // 3: Gruvbox Dark
+  {"Gruvbox",    0x18E3, 0x2965, 0x3A07, 0xF5C5, 0xB5E4, 0xEF59, 0xA4F0}
+};
+
+// Helper for rounded-corner look on 320x240 LCD
+void drawPill(int x, int y, int w, int h, EADK::Display::Color col) {
+  EADK::Display::pushRectUniform(EADK::Rect(x + 2, y, w - 4, h), col);
+  EADK::Display::pushRectUniform(EADK::Rect(x, y + 2, w, h - 4), col);
+  EADK::Display::pushRectUniform(EADK::Rect(x + 1, y + 1, w - 2, h - 2), col);
+}
+
+void drawLeftSidebar(const Theme& t, int workspace, uint32_t uptimeSec) {
+  // Floating vertical left bar (Caelestia signature)
+  drawPill(6, 6, 34, 228, t.surface);
+
+  // Top Arch/Caelestia Logo Badge
+  drawPill(11, 12, 24, 22, t.accent);
+  EADK::Display::drawString("C", EADK::Point(19, 15), false, t.base, t.accent);
+
+  // Hyprland Workspaces (1 - 5)
+  for (int i = 0; i < 5; i++) {
+    int wy = 44 + (i * 22);
+    bool active = (workspace == i);
+    if (active) {
+      drawPill(12, wy, 22, 18, t.accent);
+      char num[2] = {char('1' + i), '\0'};
+      EADK::Display::drawString(num, EADK::Point(19, wy + 1), false, t.base, t.accent);
+    } else {
+      drawPill(18, wy + 5, 10, 8, t.surfaceHi);
     }
+  }
+
+  // Bottom Status Pills (Wi-Fi / Battery / Power)
+  drawPill(12, 166, 22, 16, t.surfaceHi);
+  EADK::Display::drawString("W", EADK::Point(19, 167), false, t.accent2, t.surfaceHi);
+
+  // Live Uptime Minutes
+  char minBuf[8];
+  snprintf(minBuf, sizeof(minBuf), "%02lu", (uptimeSec / 60) % 100);
+  drawPill(12, 188, 22, 18, t.surfaceHi);
+  EADK::Display::drawString(minBuf, EADK::Point(15, 190), false, t.text, t.surfaceHi);
+
+  // Power Icon (Press HOME to exit)
+  drawPill(12, 211, 22, 17, 0xE38E);
+  EADK::Display::drawString("X", EADK::Point(19, 212), false, t.base, 0xE38E);
+}
+
+void drawWallpaperCanvas(const Theme& t, int workspace) {
+  // Subtle geometric wallpaper waves in the main desktop area
+  int shift = workspace * 18;
+  drawPill(54, 28, 252, 198, t.surface);
+  drawPill(64 + (shift % 40), 140, 180, 74, t.surfaceHi);
+  drawPill(120 - (shift % 30), 165, 175, 50, t.base);
+
+  // Center Desktop Clock (Hyprlock / Caelestia style)
+  EADK::Display::drawString("caelestia // nwa", EADK::Point(116, 178), false, t.accent, t.base);
+  EADK::Display::drawString("[OK] Dash  [<>] Tab  [EXE] Act", EADK::Point(74, 200), false, t.subtext, t.base);
+}
+
+void drawMorphingDash(const Theme& t, int dashHeight, int dashTab, int themeIdx,
+                      uint32_t uptimeSec, bool mediaPlaying, uint8_t* bars) {
+  // Top-center morphing notch/drawer
+  int dashX = 52;
+  int dashW = 256;
+  drawPill(dashX, 0, dashW, dashHeight, t.surfaceHi);
+  // Accent bottom rim
+  EADK::Display::pushRectUniform(EADK::Rect(dashX + 12, dashHeight - 2, dashW - 24, 2), t.accent);
+
+  // Collapsed Pill View
+  if (dashHeight <= 26) {
+    char topStr[32];
+    snprintf(topStr, sizeof(topStr), "DASH  |  %s  |  %02lu:%02lu",
+             t.name, (uptimeSec / 60) % 60, uptimeSec % 60);
+    EADK::Display::drawString(topStr, EADK::Point(72, 5), false, t.text, t.surfaceHi);
+    return;
+  }
+
+  // Expanded Dash Tabs Header
+  const char* tabs[4] = {"DASH", "MEDIA", "PERF", "SCHEME"};
+  for (int i = 0; i < 4; i++) {
+    int tx = 60 + (i * 61);
+    bool sel = (dashTab == i);
+    EADK::Display::Color bg = sel ? t.accent : t.surface;
+    EADK::Display::Color fg = sel ? t.base : t.subtext;
+    drawPill(tx, 8, 56, 20, bg);
+    EADK::Display::drawString(tabs[i], EADK::Point(tx + 7, 11), false, fg, bg);
+  }
+
+  if (dashHeight < 115) return; // Wait until drawer finishes opening before drawing body
+
+  // Tab 0: Dashboard Overview
+  if (dashTab == 0) {
+    char upBuf[32];
+    snprintf(upBuf, sizeof(upBuf), "Uptime: %lum %lus", uptimeSec / 60, uptimeSec % 60);
+    EADK::Display::drawString("User: madeline@numworks", EADK::Point(66, 40), false, t.text, t.surfaceHi);
+    EADK::Display::drawString("WM:   Hyprland (320x240)", EADK::Point(66, 60), false, t.accent2, t.surfaceHi);
+    EADK::Display::drawString(upBuf, EADK::Point(66, 80), false, t.accent, t.surfaceHi);
+    EADK::Display::drawString("Shell: Quickshell-NWA", EADK::Point(66, 100), false, t.subtext, t.surfaceHi);
+  }
+  // Tab 1: Cava Media Visualizer
+  else if (dashTab == 1) {
+    EADK::Display::drawString(mediaPlaying ? "Now Playing: Resurrections" : "Paused: Lena Raine",
+                              EADK::Point(66, 38), false, t.text, t.surfaceHi);
+    // Visualizer Bars
+    for (int b = 0; b < 16; b++) {
+      int bh = bars[b];
+      int bx = 68 + (b * 14);
+      int by = 112 - bh;
+      EADK::Display::Color bCol = (b % 2 == 0) ? t.accent : t.accent2;
+      EADK::Display::pushRectUniform(EADK::Rect(bx, by, 10, bh), bCol);
+    }
+    EADK::Display::drawString("[EXE] Play / Pause", EADK::Point(66, 118), false, t.subtext, t.surfaceHi);
+  }
+  // Tab 2: Performance Gauges
+  else if (dashTab == 2) {
+    EADK::Display::drawString("CPU  [STM32F730 @ 216MHz]", EADK::Point(66, 38), false, t.text, t.surfaceHi);
+    drawPill(66, 56, 224, 12, t.base);
+    drawPill(66, 56, 68 + (uptimeSec % 25), 12, t.accent);
+
+    EADK::Display::drawString("SRAM [Nwagra Enlarged]", EADK::Point(66, 78), false, t.text, t.surfaceHi);
+    drawPill(66, 96, 224, 12, t.base);
+    drawPill(66, 96, 110, 12, t.accent2);
+
+    EADK::Display::drawString("Temp: 34.2 C   FPS: 30", EADK::Point(66, 116), false, t.subtext, t.surfaceHi);
+  }
+  // Tab 3: Live >scheme Switcher
+  else if (dashTab == 3) {
+    EADK::Display::drawString(">scheme palette switcher", EADK::Point(66, 38), false, t.accent, t.surfaceHi);
+    char schBuf[32];
+    snprintf(schBuf, sizeof(schBuf), "Active: %s", THEMES[themeIdx].name);
+    EADK::Display::drawString(schBuf, EADK::Point(66, 64), true, t.text, t.surfaceHi);
+    EADK::Display::drawString("Press [EXE] to cycle scheme", EADK::Point(66, 100), false, t.subtext, t.surfaceHi);
   }
 }
 
-int main(int argc, char * argv[]) {
-  EADK::Display::pushRectUniform(EADK::Screen::Rect, Black);
+int main(int argc, char* argv[]) {
+  int themeIdx = 0;
+  int workspace = 0;
+  int dashTab = 0;
+  bool dashOpen = true;
+  int dashHeight = 138;
+  bool mediaPlaying = true;
+  uint32_t msElapsed = 0;
+  uint8_t bars[16] = {12, 24, 38, 20, 44, 30, 18, 40, 35, 22, 46, 28, 16, 34, 26, 14};
 
-  constexpr int k_maxNumberOfAliens = 10;
-  Alien aliens[k_maxNumberOfAliens];
+  while (true) {
+    EADK::Keyboard::State keys = EADK::Keyboard::scan();
 
-  Spaceship spaceship;
-
-  int rocketTimer = 0;
-  int alienStepTimer = 0;
-  int alienMaterializationTimer = 0;
-  while (1) {
-    EADK::Keyboard::State keyboardState = EADK::Keyboard::scan();
-    if (keyboardState.keyDown(EADK::Keyboard::Key::OK)) {
-      spaceship.createRockets();
-    }
-    if (keyboardState.keyDown(EADK::Keyboard::Key::Up)) {
-      spaceship.move(0, -Spaceship::k_step);
-    }
-    if (keyboardState.keyDown(EADK::Keyboard::Key::Down)) {
-      spaceship.move(0, Spaceship::k_step);
-    }
-    if (keyboardState.keyDown(EADK::Keyboard::Key::Left)) {
-      spaceship.move(-Spaceship::k_step, 0);
-    }
-    if (keyboardState.keyDown(EADK::Keyboard::Key::Right)) {
-      spaceship.move(Spaceship::k_step, 0);
+    if (keys.keyDown(EADK::Keyboard::Key::Home)) {
+      break;
     }
 
-    checkForSpaceshipAlienCollisions(aliens, k_maxNumberOfAliens, &spaceship);
-
-    // Rockets move forward and potentially collide
-    if (rocketTimer == Rocket::k_period) {
-      rocketTimer = 0;
-      spaceship.rocketsAction(aliens, k_maxNumberOfAliens);
+    // Toggle Top Dash Drawer
+    if (keys.keyDown(EADK::Keyboard::Key::OK)) {
+      dashOpen = !dashOpen;
+      EADK::Timing::msleep(140);
     }
 
-    // Aliens move forward and potentially collide with rockets or spaceship
-    if (alienStepTimer == Alien::k_stepPeriod) {
-      alienStepTimer = 0;
-      for (int i = 0; i < k_maxNumberOfAliens; i++) {
-        aliens[i].step();
+    // Switch Workspaces (Up / Down)
+    if (keys.keyDown(EADK::Keyboard::Key::Down)) {
+      workspace = (workspace + 1) % 5;
+      EADK::Timing::msleep(120);
+    }
+    if (keys.keyDown(EADK::Keyboard::Key::Up)) {
+      workspace = (workspace + 4) % 5;
+      EADK::Timing::msleep(120);
+    }
+
+    // Switch Dash Tabs (Left / Right)
+    if (keys.keyDown(EADK::Keyboard::Key::Right)) {
+      dashTab = (dashTab + 1) % 4;
+      dashOpen = true;
+      EADK::Timing::msleep(120);
+    }
+    if (keys.keyDown(EADK::Keyboard::Key::Left)) {
+      dashTab = (dashTab + 3) % 4;
+      dashOpen = true;
+      EADK::Timing::msleep(120);
+    }
+
+    // Context Action (EXE)
+    if (keys.keyDown(EADK::Keyboard::Key::EXE)) {
+      if (dashTab == 1) {
+        mediaPlaying = !mediaPlaying;
+      } else if (dashTab == 3) {
+        themeIdx = (themeIdx + 1) % 4;
       }
-      checkForSpaceshipAlienCollisions(aliens, k_maxNumberOfAliens, &spaceship);
-      spaceship.checkForRocketsAliensCollisions(aliens, k_maxNumberOfAliens);
+      EADK::Timing::msleep(140);
     }
 
-    EADK::Timing::msleep(20);
+    // Smoothly animate Dash drawer height
+    int targetH = dashOpen ? 138 : 24;
+    if (dashHeight < targetH) dashHeight += 18;
+    if (dashHeight > targetH) dashHeight -= 18;
+    if (abs(dashHeight - targetH) < 18) dashHeight = targetH;
 
-    // New alien
-    if (alienMaterializationTimer == Alien::k_materializationPeriod) {
-      alienMaterializationTimer = 0;
-      for (int i = 0; i < k_maxNumberOfAliens; i++) {
-        if (aliens[i].isGhost()) {
-          aliens[i] = Alien(Display::CommonHorizontalMargin + (float)EADK::random()/(float)0xFFFFFFFF * (EADK::Screen::Width - 2*Display::CommonHorizontalMargin));
-          break;
-        }
+    // Update Cava visualizer bars
+    for (int i = 0; i < 16; i++) {
+      if (mediaPlaying) {
+        bars[i] = 8 + (rand() % 42);
+      } else if (bars[i] > 4) {
+        bars[i] -= 2;
       }
     }
 
-    // Increment timers
-    rocketTimer++;
-    alienStepTimer++;
-    alienMaterializationTimer++;
+    const Theme& t = THEMES[themeIdx];
+    EADK::Display::pushRectUniform(EADK::Rect(0, 0, 320, 240), t.base);
+    drawWallpaperCanvas(t, workspace);
+    drawLeftSidebar(t, workspace, msElapsed / 1000);
+    drawMorphingDash(t, dashHeight, dashTab, themeIdx, msElapsed / 1000, mediaPlaying, bars);
+
+    EADK::Timing::msleep(33);
+    msElapsed += 33;
   }
+
+  return 0;
 }
