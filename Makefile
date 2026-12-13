@@ -22,7 +22,7 @@ CPPFLAGS = -std=c++17 -Os -Wall -Wextra -g
 CPPFLAGS += -mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard
 CPPFLAGS += -fno-exceptions -fno-rtti -fno-threadsafe-statics
 CPPFLAGS += -ffunction-sections -fdata-sections
-CPPFLAGS += $(shell $(NWLINK) eadk-cflags)
+CPPFLAGS += $(shell $(NWLINK) eadk-cflags-device)
 
 LDFLAGS = -Wl,--gc-sections -Wl,--relocatable -nostartfiles --specs=nosys.specs
 
