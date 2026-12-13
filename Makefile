@@ -32,7 +32,7 @@ build: all
 
 $(BUILD_DIR)/$(APP_NAME).nwa: $(OBJECTS) $(ICON_OBJ)
 	@echo "LD      $@"
-	$(Q) $(NWLINK) nwa-bin $(OBJECTS) $(ICON_OBJ) $@
+	$(Q) $(NWLINK) nwa-bin $@ $(OBJECTS) $(ICON_OBJ)
 
 $(ICON_OBJ): $(ICON)
 	@mkdir -p $(dir $@)
