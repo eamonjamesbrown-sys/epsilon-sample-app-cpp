@@ -3,10 +3,9 @@
 #include <stdio.h>
 
 extern "C" {
-  const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "Caelestia";
-  const uint32_t eadk_api_level __attribute__((section(".rodata.eadk_api_level"))) = 0;
+  extern const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "Caelestia";
+  extern const uint32_t eadk_api_level __attribute__((section(".rodata.eadk_api_level"))) = 0;
 }
-
 
 struct Theme {
   const char* name;
@@ -18,7 +17,6 @@ struct Theme {
   EADK::Color text;      // Primary foreground text
   EADK::Color subtext;   // Muted text
 };
-
 
 // Authentic Caelestia / Quickshell Color Schemes (RGB565)
 const Theme THEMES[4] = {
@@ -218,25 +216,34 @@ int main(int argc, char* argv[]) {
       EADK::Timing::msleep(140);
     }
 
-    // Smoothly animate Dash drawer height
+    // Smooth Drawer Morph Animation
     int targetH = dashOpen ? 138 : 24;
-    if (dashHeight < targetH) dashHeight += 18;
-    if (dashHeight > targetH) dashHeight -= 18;
-    if (abs(dashHeight - targetH) < 18) dashHeight = targetH;
+    if (dashHeight < targetH) {
+      dashHeight += 18;
+      if (dashHeight > targetH) dashHeight = targetH;
+    } else if (dashHeight > targetH) {
+      dashHeight -= 18;
+      if (dashHeight < targetH) dashHeight = targetH;
+    }
 
-    // Update Cava visualizer bars
-    for (int i = 0; i < 16; i++) {
+    // Animate Cava Visualizer Bars
+    for (int b = 0; b < 16; b++) {
       if (mediaPlaying) {
-        bars[i] = 8 + (rand() % 42);
-      } else if (bars[i] > 4) {
-        bars[i] -= 2;
+        int delta = (rand() % 17) - 8;
+        int nextH = (int)bars[b] + delta;
+        if (nextH < 6) nextH = 6;
+        if (nextH > 48) nextH = 48;
+        bars[b] = (uint8_t)nextH;
+      } else if (bars[b] > 6) {
+        bars[b] -= 2;
       }
     }
 
+    // Render Frame
     const Theme& t = THEMES[themeIdx];
     EADK::Display::pushRectUniform(EADK::Rect(0, 0, 320, 240), t.base);
-    drawWallpaperCanvas(t, workspace);
     drawLeftSidebar(t, workspace, msElapsed / 1000);
+    drawWallpaperCanvas(t, workspace);
     drawMorphingDash(t, dashHeight, dashTab, themeIdx, msElapsed / 1000, mediaPlaying, bars);
 
     EADK::Timing::msleep(33);
