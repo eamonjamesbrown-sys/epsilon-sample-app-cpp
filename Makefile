@@ -26,22 +26,24 @@ CPPFLAGS += $(shell $(NWLINK) eadk-cflags)
 
 LDFLAGS = -Wl,--gc-sections -Wl,--relocatable -nostartfiles --specs=nosys.specs
 
-.PHONY: all clean run
+.PHONY: all build clean run
 
 all: $(BUILD_DIR)/$(APP_NAME).nwa
 
-	$(BUILD_DIR)/$(APP_NAME).nwa: $(OBJECTS) $(ICON)
-		@echo "LD      $@"
-		$(Q) $(NWLINK) nwa-bin $(OBJECTS) $(ICON) $@
+build: all
 
-	$(BUILD_DIR)/%.o: %.cpp
-		@mkdir -p $(dir $@)
-		@echo "CXX     $<"
-		$(Q) $(CXX) $(CPPFLAGS) -c $< -o $@
+$(BUILD_DIR)/$(APP_NAME).nwa: $(OBJECTS) $(ICON)
+	@echo "LD      $@"
+	$(Q) $(NWLINK) nwa-bin $(OBJECTS) $(ICON) $@
 
-	run: $(BUILD_DIR)/$(APP_NAME).nwa
-		$(Q) $(NWLINK) install-nwa $<
+$(BUILD_DIR)/%.o: %.cpp
+	@mkdir -p $(dir $@)
+	@echo "CXX     $<"
+	$(Q) $(CXX) $(CPPFLAGS) -c $< -o $@
 
-	clean:
-		@echo "CLEAN"
-		$(Q) rm -rf $(BUILD_DIR)
+run: $(BUILD_DIR)/$(APP_NAME).nwa
+	$(Q) $(NWLINK) install-nwa $<
+
+clean:
+	@echo "CLEAN"
+	$(Q) rm -rf $(BUILD_DIR)
