@@ -251,7 +251,7 @@ void AppManager::renderEditor(EditorState& ed, const Rect& r, bool focused, cons
         bool isCursorPos = (i == ed.cursor);
         char ch = (i < ed.length) ? ed.buffer[i] : '\0';
 
-f (ch == '\n' || col >= maxCols || ch == '\0') {
+if (ch == '\n' || col >= maxCols || ch == '\0') {
 lineBuf[col] = '\0';
 if (curLine >= ed.scrollLine && row < maxRows) {
 int16_t drawY = static_cast<int16_t>(textY + row * 12);
@@ -302,7 +302,7 @@ ins = '\n';
 } else {
 ins = mapKeypadChar(keys, prevKeys, ed.alphaMode);
 }
-if (ins != '\0' && ed.length + 1 < static_cast(sizeof(ed.buffer))) {
+if (ins != '\0' && ed.length + 1 < static_cast<int>(sizeof(ed.buffer))) {
 for (int i = ed.length; i >= ed.cursor; --i) {
 ed.buffer[i + 1] = ed.buffer[i];
 }
@@ -401,7 +401,7 @@ fillRectSafe(bar, pal.bgSurface);
 const char* names[3] = { "Prism", "Rocket", "Grid" };
 drawSmallText(names[vw.artId % 3], static_cast<int16_t>(r.x + 3), static_cast<int16_t>(r.y + 1), pal.textPrimary, pal.bgSurface);
 char zoomStr[8] = "x1";
-zoomStr[1] = static_cast('0' + vw.zoom);
+zoomStr[1] = static_cast<char>('0' + vw.zoom);
 if (r.w >= 95) {
 drawSmallText("[<] [>] [-][+]", static_cast<int16_t>(r.x + r.w - 98), static_cast<int16_t>(r.y + 1), pal.accentPrimary, pal.bgSurface);
 } else {
@@ -532,10 +532,10 @@ int32_t v = parseFactor();
 while (ok) {
 skipSpaces();
 char op = s[pos];
-if (op == '' || op == '/') {
+if (op == '*' || op == '/') {
 ++pos;
 int32_t rhs = parseFactor();
-if (op == '') {
+if (op == '*') {
 v *= rhs;
 } else {
 if (rhs == 0) { ok = false; return 0; }
@@ -673,7 +673,7 @@ tm.inputLen = 3;
 return true;
 }
 char c = mapKeypadChar(keys, prevKeys, false);
-if (c != '\0' && tm.inputLen + 1 < static_cast(sizeof(tm.input))) {
+if (c != '\0' && tm.inputLen + 1 < static_cast<int>(sizeof(tm.input))) {
 tm.input[tm.inputLen++] = c;
 tm.input[tm.inputLen] = '\0';
 return true;
