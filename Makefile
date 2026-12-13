@@ -47,7 +47,7 @@ $(BUILD_DIR)/%.o: %.cpp $(HEADERS)
 $(BUILD_DIR)/src/icon.o: src/icon.png
 	@mkdir -p $(@D)
 	@echo "ICON    $<"
-	$(Q) npx --yes -- nwlink@0.0.19 png-icon-fd $< $@
+	$(Q) npx --yes -- nwlink@0.0.19 png-icon-o $< $@
 
 .PHONY: build
 build: $(BUILD_DIR)/caelestia.nwa
