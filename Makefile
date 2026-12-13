@@ -3,11 +3,11 @@ APP = $(BUILD_DIR)/caelestia
 
 CPPFLAGS = -std=c++11 -fno-exceptions -Os -Wall
 CPPFLAGS += -fdata-sections -ffunction-sections -flto -fno-fat-lto-objects
-CPPFLAGS += $(shell nwlink nwa-cflags)
+CPPFLAGS += $(shell nwlink eadk-cflags-device)
 
 LDFLAGS = -Wl,--relocatable -nostartfiles --specs=nano.specs
+LDFLAGS += -Wl,-e,main -Wl,-u,eadk_app_name -Wl,-u,eadk_app_icon -Wl,-u,eadk_api_level
 LDFLAGS += -Wl,--gc-sections -flinker-output=nolto-rel
-LDFLAGS += $(shell nwlink nwa-ldflags)
 
 all: $(APP).bin $(APP).nwa
 
