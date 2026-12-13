@@ -1,7 +1,6 @@
 Q ?= @
 CC = arm-none-eabi-gcc
 CXX = arm-none-eabi-g++
-LD = arm-none-eabi-gcc
 NWLINK = npx --yes -- nwlink@0.0.19
 
 BUILD_DIR = output
@@ -24,6 +23,8 @@ CPPFLAGS += -fno-exceptions -fno-rtti -fno-threadsafe-statics
 CPPFLAGS += -ffunction-sections -fdata-sections
 CPPFLAGS += $(shell $(NWLINK) eadk-cflags-device)
 
+LDFLAGS = -Wl,--gc-sections -Wl,--relocatable -nostartfiles --specs=nosys.specs
+
 .PHONY: all build clean run
 
 all: $(BUILD_DIR)/$(APP_NAME).nwa
@@ -32,7 +33,7 @@ build: all
 
 $(BUILD_DIR)/$(APP_NAME).nwa: $(OBJECTS) $(ICON_OBJ)
 	@echo "LD      $@"
-	$(Q) $(NWLINK) nwa-bin $@ $(OBJECTS) $(ICON_OBJ)
+	$(Q) $(CC) $(CPPFLAGS) $(LDFLAGS) $^ -o $@
 
 $(ICON_OBJ): $(ICON)
 	@mkdir -p $(dir $@)
