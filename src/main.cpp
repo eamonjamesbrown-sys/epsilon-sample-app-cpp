@@ -6,6 +6,7 @@ extern const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"
 extern const uint32_t eadk_api_level __attribute__((section(".rodata.eadk_api_level"))) = 0;
 
 struct Theme {
+  const char* name;
   EADK::Color base;      // Deep background
   EADK::Color surface;   // Sidebar & card surface
   EADK::Color surfaceHi; // Elevated pill / active card
@@ -106,8 +107,8 @@ void drawMorphingDash(const Theme& t, int dashHeight, int dashTab, int themeIdx,
   for (int i = 0; i < 4; i++) {
     int tx = 60 + (i * 61);
     bool sel = (dashTab == i);
-    EADK::Display::Color bg = sel ? t.accent : t.surface;
-    EADK::Display::Color fg = sel ? t.base : t.subtext;
+    EADK::Color bg = sel ? t.accent : t.surface;
+    EADK::Color fg = sel ? t.base : t.subtext;
     drawPill(tx, 8, 56, 20, bg);
     EADK::Display::drawString(tabs[i], EADK::Point(tx + 7, 11), false, fg, bg);
   }
@@ -132,7 +133,7 @@ void drawMorphingDash(const Theme& t, int dashHeight, int dashTab, int themeIdx,
       int bh = bars[b];
       int bx = 68 + (b * 14);
       int by = 112 - bh;
-      EADK::Display::Color bCol = (b % 2 == 0) ? t.accent : t.accent2;
+      EADK::Color bCol = (b % 2 == 0) ? t.accent : t.accent2;
       EADK::Display::pushRectUniform(EADK::Rect(bx, by, 10, bh), bCol);
     }
     EADK::Display::drawString("[EXE] Play / Pause", EADK::Point(66, 118), false, t.subtext, t.surfaceHi);
