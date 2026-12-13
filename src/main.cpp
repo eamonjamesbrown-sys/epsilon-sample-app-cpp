@@ -6,15 +6,15 @@ extern const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"
 extern const uint32_t eadk_api_level __attribute__((section(".rodata.eadk_api_level"))) = 0;
 
 struct Theme {
-  const char* name;
-  EADK::Display::Color base;      // Deep background
-  EADK::Display::Color surface;   // Sidebar & card surface
-  EADK::Display::Color surfaceHi; // Elevated pill / active card
-  EADK::Display::Color accent;    // Primary Material/Caelestia accent
-  EADK::Display::Color accent2;   // Secondary accent
-  EADK::Display::Color text;      // Primary foreground text
-  EADK::Display::Color subtext;   // Muted text
+  EADK::Color base;      // Deep background
+  EADK::Color surface;   // Sidebar & card surface
+  EADK::Color surfaceHi; // Elevated pill / active card
+  EADK::Color accent;    // Primary Material/Caelestia accent
+  EADK::Color accent2;   // Secondary accent
+  EADK::Color text;      // Primary foreground text
+  EADK::Color subtext;   // Muted text
 };
+
 
 // Authentic Caelestia / Quickshell Color Schemes (RGB565)
 const Theme THEMES[4] = {
@@ -29,7 +29,7 @@ const Theme THEMES[4] = {
 };
 
 // Helper for rounded-corner look on 320x240 LCD
-void drawPill(int x, int y, int w, int h, EADK::Display::Color col) {
+void drawPill(int x, int y, int w, int h, EADK::Color col) {
   EADK::Display::pushRectUniform(EADK::Rect(x + 2, y, w - 4, h), col);
   EADK::Display::pushRectUniform(EADK::Rect(x, y + 2, w, h - 4), col);
   EADK::Display::pushRectUniform(EADK::Rect(x + 1, y + 1, w - 2, h - 2), col);
