@@ -1,3 +1,4 @@
+EADK_INC = $(dir $(shell find /usr/local/lib/node_modules/nwlink -name "eadk.h" | head -n 1))
 LINK_GC = 1
 LTO = 1
 
@@ -11,21 +12,23 @@ src = $(addprefix src/,\
 
 CPPFLAGS = -std=c++11 -fno-exceptions
 CPPFLAGS += -Os -Wall
-CPPFLAGS += $(shell nwlink nwa-cflags)
+CPPFLAGS += -I$(EADK_INC)
 
 LDFLAGS = -Wl,--relocatable
 LDFLAGS += -nostartfiles
 LDFLAGS += --specs=nano.specs
-LDFLAGS += $(shell nwlink nwa-ldflags)
 
 ifeq ($(LINK_GC),1)
 CPPFLAGS += -fdata-sections -ffunction-sections
+LDFLAGS += -Wl,-e,main -Wl,-u,eadk_app_name -Wl,-u,eadk_app_icon -Wl,-u,eadk_api_level
 LDFLAGS += -Wl,--gc-sections
 endif
 
 ifeq ($(LTO),1)
-CPPFLAGS += -flto
-LDFLAGS += -flto
+CPPFLAGS += -flto -fno-fat-lto-objects
+CPPFLAGS += -fwhole-program
+CPPFLAGS += -fvisibility=internal
+LDFLAGS += -flinker-output=nolto-rel
 endif
 
 BUILD_DIR = target
