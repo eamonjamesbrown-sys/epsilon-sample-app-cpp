@@ -23,7 +23,7 @@ CPPFLAGS += -fno-exceptions -fno-rtti -fno-threadsafe-statics
 CPPFLAGS += -ffunction-sections -fdata-sections
 CPPFLAGS += $(shell $(NWLINK) eadk-cflags-device)
 
-LDFLAGS = -Wl,--gc-sections -Wl,--relocatable -nostartfiles --specs=nosys.specs
+LDFLAGS = -Wl,--relocatable -nostartfiles --specs=nosys.specs
 
 .PHONY: all build clean run
 
