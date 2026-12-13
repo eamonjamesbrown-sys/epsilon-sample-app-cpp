@@ -284,7 +284,7 @@ int16_t ly = static_cast<int16_t>(y - r.y);
 if (ly >= 16 && ly < 92) {
 int idx = (ly - 16) / 19;
 if (idx >= 0 && idx < THEME_COUNT) {
-m_cfg->theme = static_cast(idx);
+m_cfg->theme = static_cast<ThemeId>(idx);
 m_topBarDirty = true;
 m_overlayDirty = true;
 m_wm->relayout(true);
@@ -294,7 +294,7 @@ m_wm->relayout(true);
 else if (ly >= 112 && ly < 188) {
 int wpIdx = (ly - 112) / 19;
 if (wpIdx >= 0 && wpIdx < WP_COUNT) {
-m_cfg->wallpaper = static_cast(wpIdx);
+m_cfg->wallpaper = static_cast<WallpaperId>(wpIdx);
 m_overlayDirty = true;
 m_wm->relayout(true);
 }
@@ -348,7 +348,7 @@ bool isOcc = m_wm ? m_wm->isWorkspaceOccupied(i) : false;
 uint16_t bg = isCur ? pal.accentPrimary : (isOcc ? pal.bgOverlay : pal.bgSurface);
 uint16_t fg = isCur ? pal.bgBase : (isOcc ? pal.textPrimary : pal.textMuted);
 fillRoundedRect(pill, bg);
-char num[2] = { static_cast('1' + i), '\0' };
+char num[2] = { static_cast<char>('1' + i), '\0' };
 drawSmallText(num, static_cast<int16_t>(px + 5), 2, fg, bg);
 }
 // 2. Center: Clock Pill
@@ -423,7 +423,7 @@ drawSmallText(val, static_cast<int16_t>(btn.x + btn.w - strLen(val) * 7 - 4), st
 // Row 1: Wallpaper
 drawRowBtn(r.y + 19, "WP:", WallpaperRenderer::getName(m_cfg ? m_cfg->wallpaper : WP_IOS27), pal.accentSecondary);
 // Row 2: Cursor Speed
-char spd[4] = { static_cast('0' + (m_cfg ? m_cfg->cursorSpeed : 2)), 'x', '\0' };
+char spd[4] = { static_cast<char>('0' + (m_cfg ? m_cfg->cursorSpeed : 2)), 'x', '\0' };
 drawRowBtn(r.y + 39, "Cursor Speed", spd, pal.success);
 // Row 3: Gaps
 char gapStr[6];
