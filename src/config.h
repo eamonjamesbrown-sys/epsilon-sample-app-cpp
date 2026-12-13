@@ -298,7 +298,7 @@ struct FastRng {
         x ^= x >> 17;
         x ^= x << 5;
         state = x;
-        eturn x;
+        return x;
     }
     int32_t range(int32_t minVal, int32_t maxVal) {
     if (maxVal <= minVal) return minVal;
