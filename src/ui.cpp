@@ -278,7 +278,7 @@ bool DesktopUI::handleClick(int16_t x, int16_t y, bool& requestExit) {
     // 3. Left Edge Dock (Theme & Wallpaper Picker)
     if (m_leftDockOpen && m_cfg && m_wm) {
         Rect r = getLeftDockRect();
-f (r.contains(x, y)) {
+if (r.contains(x, y)) {
 int16_t ly = static_cast<int16_t>(y - r.y);
 // Themes section (y: 16..92)
 if (ly >= 16 && ly < 92) {
