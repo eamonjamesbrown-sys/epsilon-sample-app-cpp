@@ -1,31 +1,47 @@
-BUILD_DIR = target
-APP = $(BUILD_DIR)/caelestia
+Q ?= @
+CC = arm-none-eabi-gcc
+CXX = arm-none-eabi-g++
+LD = arm-none-eabi-gcc
+NWLINK = npx --yes -- nwlink@0.0.19
 
-CPPFLAGS = -std=c++11 -fno-exceptions -Os -Wall
-CPPFLAGS += -fdata-sections -ffunction-sections -flto -fno-fat-lto-objects
-CPPFLAGS += $(shell nwlink eadk-cflags-device)
+BUILD_DIR = output
+APP_NAME = caelestia_os
+ICON = src/icon.png
 
-LDFLAGS = -Wl,--relocatable -nostartfiles --specs=nano.specs --specs=nosys.specs
-LDFLAGS += -Wl,-e,main -Wl,-u,eadk_app_name -Wl,-u,eadk_app_icon -Wl,-u,eadk_api_level
-LDFLAGS += -Wl,--gc-sections -flinker-output=nolto-rel
+SOURCES = \
+	src/main.cpp \
+	src/wallpapers.cpp \
+	src/wm.cpp \
+	src/apps.cpp \
+	src/ui.cpp
 
-all: $(APP).bin $(APP).nwa
+OBJECTS = $(addprefix $(BUILD_DIR)/,$(SOURCES:.cpp=.o))
 
-$(APP).bin: $(APP).nwa
-	nwlink nwa-bin $< $@
+# NumWorks Epsilon / EADK Compiler Flags (Cortex-M7, Zero-Heap Safe)
+CPPFLAGS = -std=c++17 -Os -Wall -Wextra -g
+CPPFLAGS += -mcpu=cortex-m7 -mthumb -mfpu=fpv5-sp-d16 -mfloat-abi=hard
+CPPFLAGS += -fno-exceptions -fno-rtti -fno-threadsafe-statics
+CPPFLAGS += -ffunction-sections -fdata-sections
+CPPFLAGS += $(shell $(NWLINK) eadk-cflags)
 
-$(APP).nwa: $(BUILD_DIR)/main.o $(BUILD_DIR)/icon.o
-	arm-none-eabi-gcc $(CPPFLAGS) $(LDFLAGS) $^ -lm -o $@
+LDFLAGS = -Wl,--gc-sections -Wl,--relocatable -nostartfiles --specs=nosys.specs
 
-$(BUILD_DIR)/main.o: src/main.cpp
-	@mkdir -p $(@D)
-	arm-none-eabi-g++ $(CPPFLAGS) -c $< -o $@
+.PHONY: all clean run
 
-$(BUILD_DIR)/icon.o: src/icon.png
-	@mkdir -p $(@D)
-	nwlink png-icon-o $< $@
+all: $(BUILD_DIR)/$(APP_NAME).nwa
 
-.PHONY: build clean
-build: all
-clean:
-	rm -rf $(BUILD_DIR)
+	$(BUILD_DIR)/$(APP_NAME).nwa: $(OBJECTS) $(ICON)
+		@echo "LD      $@"
+		$(Q) $(NWLINK) nwa-bin $(OBJECTS) $(ICON) $@
+
+	$(BUILD_DIR)/%.o: %.cpp
+		@mkdir -p $(dir $@)
+		@echo "CXX     $<"
+		$(Q) $(CXX) $(CPPFLAGS) -c $< -o $@
+
+	run: $(BUILD_DIR)/$(APP_NAME).nwa
+		$(Q) $(NWLINK) install-nwa $<
+
+	clean:
+		@echo "CLEAN"
+		$(Q) rm -rf $(BUILD_DIR)
