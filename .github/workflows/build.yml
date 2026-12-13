@@ -19,8 +19,8 @@ jobs:
 
       - name: Build NWA
         run: |
-          sed -i 's/nwlink@0.0.[0-9]*/nwlink@0.0.19/g' Makefile || true
           make clean && make build
+
 
       - name: Upload NWA Artifact
         uses: actions/upload-artifact@v4
