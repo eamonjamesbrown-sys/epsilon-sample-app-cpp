@@ -30,7 +30,7 @@ LDFLAGS += -flto
 endif
 
 BUILD_DIR = target
-objs = $(call object_for,$(src))
+objs = $(call object_for,$(src)) $(BUILD_DIR)/src/icon.o
 HEADERS = $(wildcard src/*.h)
 
 all: $(BUILD_DIR)/caelestia.nwa
@@ -43,6 +43,11 @@ $(BUILD_DIR)/%.o: %.cpp $(HEADERS)
 	@mkdir -p $(@D)
 	@echo "CXX     $<"
 	$(Q) arm-none-eabi-g++ $(CPPFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/src/icon.o: src/icon.png
+	@mkdir -p $(@D)
+	@echo "ICON    $<"
+	$(Q) npx --yes -- nwlink@0.0.19 png-icon-fd $< $@
 
 .PHONY: build
 build: $(BUILD_DIR)/caelestia.nwa
