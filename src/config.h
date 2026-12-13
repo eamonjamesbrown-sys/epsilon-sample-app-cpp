@@ -6,6 +6,15 @@
 #include <stddef.h>
 #include "eadkpp.h"
 
+extern "C" inline void* memset(void* dst, int val, size_t len) {
+    unsigned char* p = static_cast<unsigned char*>(dst);
+    for (size_t i = 0; i < len; ++i) {
+        p[i] = static_cast<unsigned char>(val);
+    }
+    return dst;
+}
+
+
 namespace OS {
 
 // ============================================================================
